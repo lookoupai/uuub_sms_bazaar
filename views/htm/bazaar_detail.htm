@@ -1,0 +1,75 @@
+<?php use App\Core\Compile; ?>
+<?php include Compile::include(APP_PATH . 'app/views/htm/header.inc.htm'); ?>
+<div class="mx-auto w-full max-w-2xl px-2 py-3">
+    <a class="mb-4 inline-block text-sm" href="#" onclick="history.back();return false;">&larr; 返回</a>
+    <div class="rounded-xl border p-5" style="border-color:var(--tg-hint,#ddd)">
+        <?php if ($view->raw('detail.kind') === 'supply') { ?>
+        <span class="rounded px-2 py-0.5 font-semibold text-white" style="background:#2563eb"><?php echo $view->e('language.uub_sms_bazaar_bazaar_supply'); ?></span>
+        <?php } else { ?>
+        <span class="rounded px-2 py-0.5 font-semibold text-white" style="background:#e07030"><?php echo $view->e('language.uub_sms_bazaar_bazaar_demand'); ?></span>
+        <?php } ?>
+        <h1 class="mt-3 text-xl font-bold"><?php echo $view->e('detail.title'); ?></h1>
+        <div class="mt-2 text-sm text-gray-500">
+            <?php echo $view->e('language.uub_sms_bazaar_bazaar_country'); ?>：<?php echo $view->e('detail.country'); ?> ·
+            <?php echo $view->e('language.uub_sms_bazaar_bazaar_service'); ?>：<?php echo $view->e('detail.service'); ?>
+            <?php if ($view->raw('detail.price') !== '') { ?> · <?php echo $view->e('detail.price'); ?><?php } ?>
+        </div>
+        <?php if (!empty($view->raw('detail._translate'))) { ?>
+        <div class="my-translate-strip" style="margin:10px 0 0;font-size:12px;color:#8a94a6;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span><?php echo $view->e('detail._translate.label'); ?></span>
+            <a href="javascript:;" class="my-translate-toggle"
+                style="color:#2481cc;cursor:pointer;text-decoration:none;font-weight:600"
+                data-swap="text"
+                data-api="<?php echo $view->e('detail._translate.api_url'); ?>"
+                data-type="<?php echo (int)$view->raw('detail._translate.entity_type'); ?>"
+                data-id="<?php echo (int)$view->raw('detail._translate.entity_id'); ?>"
+                data-created-at="<?php echo (int)$view->raw('detail._translate.created_at'); ?>"
+                data-context-id="<?php echo (int)$view->raw('detail._translate.context_id'); ?>"
+                data-locale="<?php echo $view->e('detail._translate.locale'); ?>"
+                data-target="#my-translate-body"
+                data-label-original="<?php echo $view->e('detail._translate.show_original'); ?>"
+                data-label-translation="<?php echo $view->e('detail._translate.show_translation'); ?>"><?php echo $view->e('detail._translate.show_original'); ?></a>
+        </div>
+        <?php } ?>
+        <?php if ($view->raw('detail.description') !== '') { ?>
+        <p class="mt-3 text-sm leading-relaxed" id="my-translate-body"><?php echo $view->e('detail.description'); ?></p>
+        <?php } ?>
+        <?php if ($view->raw('detail.author_display') !== '' || $view->raw('detail.author_bio') !== '') { ?>
+        <div class="mt-3 rounded-lg p-3 text-sm" style="background:rgba(0,0,0,.05)">
+            <b><?php echo $view->e('language.uub_sms_bazaar_bazaar_author_ref'); ?></b><?php if ($view->raw('detail.author_display') !== '') { ?>：<?php echo $view->e('detail.author_display'); ?><?php } ?>
+            <?php if ($view->raw('detail.author_bio') !== '') { ?><div class="mt-1 text-gray-500"><?php echo $view->e('detail.author_bio'); ?></div><?php } ?>
+        </div>
+        <?php } ?>
+        <?php if (!empty($view->raw('detail.reputation'))) { $rep = $view->raw('detail.reputation'); ?>
+        <div class="mt-3 text-sm"><?php echo $view->e('language.uub_sms_bazaar_bazaar_reputation'); ?>：<?php echo $rep['good_count']; ?>/<?php echo $rep['review_count']; ?></div>
+        <?php } ?>
+        <div class="mt-3 text-base"><?php echo $view->e('language.uub_sms_bazaar_bazaar_contact'); ?>：
+            <?php if ($view->raw('detail.contact_link') !== '') { ?>
+            <a class="font-bold" href="<?php echo $view->e('detail.contact_link'); ?>" target="_blank" rel="noopener"><?php echo $view->e('detail.contact'); ?></a>
+            <?php } else { ?><strong><?php echo $view->e('detail.contact'); ?></strong><?php } ?>
+        </div>
+        <div class="mt-2 text-xs text-gray-400">
+            <?php echo $view->e('language.uub_sms_bazaar_bazaar_published'); ?>：<?php echo date('Y-m-d H:i', (int)$view->raw('detail.created_at')); ?>
+            <?php if ((int)$view->raw('detail.expire_at') > 0) { ?> · <?php echo $view->e('language.uub_sms_bazaar_bazaar_expire'); ?>：<?php echo date('m-d H:i', (int)$view->raw('detail.expire_at')); ?><?php } ?>
+        </div>
+    </div>
+    <?php $isSupplyPage = $view->raw('detail.kind') === 'supply'; ?>
+    <?php foreach (['supply', 'demand'] as $relatedKind) { ?>
+    <?php $cards = $view->raw('related.' . $relatedKind); ?>
+    <?php if (is_array($cards) && $cards) { ?>
+    <div class="mt-4 rounded-xl border p-4" style="border-color:var(--tg-hint,#ddd)">
+        <h2 class="mb-1 text-sm font-bold text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_bazaar_' . ($relatedKind === 'supply'
+            ? ($isSupplyPage ? 'related_supply' : 'related_listings')
+            : ($isSupplyPage ? 'related_buyers' : 'related_demands'))); ?></h2>
+        <?php foreach ($cards as $cardIndex => $card) { ?>
+        <a class="block border-t py-2 text-sm first:border-t-0" href="<?php echo $view->e('related.' . $relatedKind . '.' . $cardIndex . '.url'); ?>">
+            <span class="font-semibold"><?php echo $view->e('related.' . $relatedKind . '.' . $cardIndex . '.title'); ?></span>
+            <div class="text-xs text-gray-400"><?php echo $view->e('related.' . $relatedKind . '.' . $cardIndex . '.meta'); ?></div>
+        </a>
+        <?php } ?>
+    </div>
+    <?php } ?>
+    <?php } ?>
+    <div class="mt-6 text-center"><a class="text-sm" href="<?php echo $view->e('app_url'); ?>"><?php echo $view->e('language.uub_sms_bazaar_bazaar_open_app'); ?></a></div>
+</div>
+<?php include Compile::include(APP_PATH . 'app/views/htm/footer.inc.htm'); ?>

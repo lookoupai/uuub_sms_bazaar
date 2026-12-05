@@ -1,0 +1,93 @@
+<?php use App\Core\Compile; ?>
+<?php include Compile::include(APP_PATH . 'app/views/admin/header.inc.htm'); ?>
+<div class="mx-auto w-full max-w-5xl space-y-6 px-4">
+    <section class="glass-panel rounded-2xl p-6">
+        <h1 class="mb-2 text-2xl font-bold"><?php echo $view->e('language.uub_sms_bazaar_ingest_title'); ?></h1>
+        <p class="mb-4 text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_ingest_description'); ?></p>
+        <?php if (!$view->raw('items')) { ?><p><?php echo $view->e('language.uub_sms_bazaar_ingest_empty'); ?></p><?php } ?>
+        <?php foreach ($view->raw('items') as $itemIndex => $item) { ?>
+        <div class="mb-5 rounded-xl border p-4">
+            <div class="mb-2 flex flex-wrap gap-3 text-sm text-gray-500">
+                <span>#<?php echo $view->e('items.' . $itemIndex . '.id'); ?></span>
+                <span><?php echo $view->e('language.' . $view->raw('items.' . $itemIndex . '.source_key')); ?></span>
+                <span><?php echo $view->e('language.' . $view->raw('items.' . $itemIndex . '.status_key')); ?></span>
+                <?php if ($view->raw('items.' . $itemIndex . '.error_note') !== '') { ?><span class="text-red-600"><?php echo $view->e('items.' . $itemIndex . '.error_note'); ?></span><?php } ?>
+                <span>chat: <?php echo $view->e('items.' . $itemIndex . '.chat_id'); ?></span>
+                <span><?php echo $view->e('language.uub_sms_bazaar_ingest_author'); ?>: <?php echo $view->e('items.' . $itemIndex . '.author'); ?></span>
+                <span><?php echo $view->e('items.' . $itemIndex . '.created_at'); ?></span>
+                <?php if ($view->raw('items.' . $itemIndex . '.author_display') !== '' || $view->raw('items.' . $itemIndex . '.author_bio') !== '') { ?>
+                <span class="w-full text-xs text-gray-400"><?php echo $view->e('language.uub_sms_bazaar_ingest_author_profile'); ?>: <?php echo $view->e('items.' . $itemIndex . '.author_display'); ?><?php if ($view->raw('items.' . $itemIndex . '.author_bio') !== '') { ?> · <?php echo $view->e('items.' . $itemIndex . '.author_bio'); ?><?php } ?></span>
+                <?php } ?>
+            </div>
+            <div class="mb-3 rounded-lg bg-black/5 p-3 text-sm break-all dark:bg-white/10"><?php echo $view->e('items.' . $itemIndex . '.raw_text'); ?></div>
+            <details>
+                <summary class="cursor-pointer text-sm text-blue-600"><?php echo $view->e('language.uub_sms_bazaar_ingest_convert'); ?></summary>
+                <p class="mt-2 text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_ingest_convert_tip'); ?></p>
+                <form class="ajax-form mt-3 space-y-3" action="<?php echo $view->e('publish_url'); ?>" method="post">
+                    <input type="hidden" name="_csrf_token" value="<?php echo $view->e('csrf_token'); ?>">
+                    <input type="hidden" name="ingest_id" value="<?php echo $view->e('items.' . $itemIndex . '.id'); ?>">
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <label class="block text-sm sm:col-span-2">转为类型
+                            <select class="mt-1 w-full rounded-lg border bg-transparent p-2" name="target">
+                                <option value="listing" <?php if ($view->raw('items.' . $itemIndex . '.ai_target') !== 'demand') { ?>selected<?php } ?>>货源（供给上架）</option><option value="demand" <?php if ($view->raw('items.' . $itemIndex . '.ai_target') === 'demand') { ?>selected<?php } ?>>求购（挂为开放需求，收/求字头广告选这个）</option>
+                            </select>
+                        </label>
+                        <label class="block text-sm">品类
+                            <select class="mt-1 w-full rounded-lg border bg-transparent p-2" name="trade_type">
+                                <option value="0" <?php if ($view->raw('items.' . $itemIndex . '.prefill_trade_type') === 0) { ?>selected<?php } ?>>接码</option><option value="1" <?php if ($view->raw('items.' . $itemIndex . '.prefill_trade_type') === 1) { ?>selected<?php } ?>>账号</option><option value="2" <?php if ($view->raw('items.' . $itemIndex . '.prefill_trade_type') === 2) { ?>selected<?php } ?>>综合</option><option value="3" <?php if ($view->raw('items.' . $itemIndex . '.prefill_trade_type') === 3) { ?>selected<?php } ?>>其他</option><option value="4" <?php if ($view->raw('items.' . $itemIndex . '.prefill_trade_type') === 4) { ?>selected<?php } ?>>邮箱接码</option>
+                            </select>
+                        </label>
+                        <div>
+                            <label class="block text-sm">国家（可多选：美国,英国 或 US,GB；全球 GL）</label>
+                            <input class="mt-1 w-full rounded-lg border bg-transparent p-2 font-mono" name="country" maxlength="64" value="<?php echo $view->e('items.' . $itemIndex . '.prefill_country'); ?>">
+                        </div>
+                        <div>
+                            <label class="block text-sm">服务（TG/飞机/whatsapp 均可）</label>
+                            <input class="mt-1 w-full rounded-lg border bg-transparent p-2 font-mono" name="service" maxlength="64" value="<?php echo $view->e('items.' . $itemIndex . '.prefill_service'); ?>">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-sm">附加服务标签（多服务广告用，逗号分隔：接码,账号,kyc）</label>
+                            <input class="mt-1 w-full rounded-lg border bg-transparent p-2" name="tags" maxlength="255">
+                        </div>
+                        <label class="block text-sm">联系方式（必填）
+                            <input class="mt-1 w-full rounded-lg border bg-transparent p-2" name="contact" required value="<?php echo $view->e('items.' . $itemIndex . '.prefill_contact'); ?>">
+                        </label>
+                        <label class="block text-sm">最低价
+                            <input class="mt-1 w-full rounded-lg border bg-transparent p-2" type="number" step="0.0001" min="0" name="price_min" value="<?php if ($view->raw('items.' . $itemIndex . '.prefill_price_min') > 0) { echo $view->e('items.' . $itemIndex . '.prefill_price_min'); } ?>">
+                        </label>
+                        <label class="block text-sm">最高价
+                            <input class="mt-1 w-full rounded-lg border bg-transparent p-2" type="number" step="0.0001" min="0" name="price_max" value="<?php if ($view->raw('items.' . $itemIndex . '.prefill_price_max') > 0) { echo $view->e('items.' . $itemIndex . '.prefill_price_max'); } ?>">
+                        </label>
+                    </div>
+                    <label class="block text-sm">标题（必填）
+                        <input class="mt-1 w-full rounded-lg border bg-transparent p-2" name="title" value="<?php echo $view->e('items.' . $itemIndex . '.prefill_title'); ?>" required>
+                    </label>
+                    <label class="block text-sm">补充说明
+                        <textarea class="mt-1 w-full rounded-lg border bg-transparent p-2" name="description" rows="2"><?php echo $view->e('items.' . $itemIndex . '.prefill_description'); ?></textarea>
+                    </label>
+                    <button class="rounded-lg bg-blue-600 px-5 py-2 text-white" type="submit"><?php echo $view->e('language.uub_sms_bazaar_ingest_convert'); ?></button>
+                </form>
+            </details>
+            <form class="ajax-form mt-3" action="<?php echo $view->e('reject_url'); ?>" method="post">
+                <input type="hidden" name="_csrf_token" value="<?php echo $view->e('csrf_token'); ?>">
+                <input type="hidden" name="ingest_id" value="<?php echo $view->e('items.' . $itemIndex . '.id'); ?>">
+                <button class="text-sm text-red-600" type="submit" onclick="return confirm('<?php echo $view->e('language.uub_sms_bazaar_ingest_reject_confirm'); ?>');"><?php echo $view->e('language.uub_sms_bazaar_ingest_reject'); ?></button>
+            </form>
+        </div>
+        <?php } ?>
+        <?php if ($view->raw('next_url') !== '') { ?>
+        <a class="mt-4 inline-block text-blue-600" href="<?php echo $view->e('next_url'); ?>"><?php echo $view->e('language.next_page'); ?></a>
+        <?php } ?>
+    </section>
+
+    <section class="glass-panel rounded-2xl p-6">
+        <h2 class="mb-2 text-xl font-bold"><?php echo $view->e('language.uub_sms_bazaar_import_title'); ?></h2>
+        <p class="mb-4 text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_import_tip'); ?></p>
+        <form class="ajax-form space-y-3" action="<?php echo $view->e('import_url'); ?>" method="post">
+            <input type="hidden" name="_csrf_token" value="<?php echo $view->e('csrf_token'); ?>">
+            <textarea class="w-full rounded-lg border bg-transparent p-2 font-mono text-sm" name="paste_text" rows="8"></textarea>
+            <button class="rounded-lg bg-blue-600 px-5 py-2 text-white" type="submit"><?php echo $view->e('language.uub_sms_bazaar_import_submit'); ?></button>
+        </form>
+    </section>
+</div>
+<?php include Compile::include(APP_PATH . 'app/views/admin/footer.inc.htm'); ?>

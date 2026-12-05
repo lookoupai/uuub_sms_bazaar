@@ -1,0 +1,28 @@
+{
+    "name": "接码供需市场",
+    "brief": "接码/账号交易 B2B 供需撮合：结构化货源与需求、Telegram 采集与匹配、信誉与通知（业务插件，AI 能力经 uuub_ai_hub 消费）。",
+    "author": "my",
+    "type": "1",
+    "version": "1.0.1",
+    "software_version": "3.0.0",
+    "installed": 1,
+    "enable": 1,
+    "install": {
+        "file": "install.php"
+    },
+    "uninstall": {
+        "file": "uninstall.php"
+    },
+    "rank": 100,
+    "assets": {
+        "global": {
+            "css": [],
+            "js": []
+        }
+    },
+    "hooks_rank": [],
+    "overwrites_rank": [],
+    "dependencies": {
+        "uuub_ai_hub": "1.0.0"
+    }
+}

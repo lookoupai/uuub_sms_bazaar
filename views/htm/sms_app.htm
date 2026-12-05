@@ -1,0 +1,1036 @@
+<?php $smsAppUrls = $view->raw('urls', []); ?>
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title></title>
+<script src="https://telegram.org/js/telegram-web-app.js" async></script>
+<style>
+:root { color-scheme: light dark; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--tg-theme-secondary-bg-color, #f0f2f5); color: var(--tg-theme-text-color, #111);
+  padding-bottom: 56px; font-size: 15px;
+}
+.page { display: none; padding: 10px; max-width: 640px; margin: 0 auto; }
+.page.active { display: block; }
+.tabs {
+  position: fixed; bottom: 0; left: 0; right: 0; display: flex; z-index: 10;
+  background: var(--tg-theme-bg-color, #fff); border-top: 1px solid var(--tg-theme-hint-color, #ddd);
+}
+.tabs button {
+  flex: 1; padding: 10px 0 12px; border: 0; background: none; font-size: 13px;
+  color: var(--tg-theme-hint-color, #777);
+}
+.tabs button.active { color: var(--tg-theme-link-color, #2481cc); font-weight: 600; }
+.card {
+  background: var(--tg-theme-bg-color, #fff); border-radius: 10px; padding: 12px; margin-bottom: 10px;
+}
+.card h3 { font-size: 17px; margin-bottom: 8px; line-height: 1.4; display: inline; }
+  .tw { display: flex; gap: 10px; }
+  .tw-av {
+    width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 700; color: #fff;
+  }
+  .tw-body { flex: 1; min-width: 0; }
+.meta-line { font-size: 14px; color: var(--tg-theme-hint-color, #777); margin-bottom: 5px; line-height: 1.5; }
+.meta-line b { color: var(--tg-theme-text-color, #111); }
+.price { color: #e07030; font-weight: 600; }
+.contact { font-size: 15px; word-break: break-all; }
+.contact a { color: var(--tg-theme-link-color, #2481cc); text-decoration: none; font-weight: 600; }
+.copy-btn {
+  border: 1px solid var(--tg-theme-hint-color, #ccc); background: none; color: var(--tg-theme-link-color, #2481cc);
+  border-radius: 6px; padding: 2px 8px; font-size: 12px; margin-left: 8px; cursor: pointer;
+}
+select, input, textarea {
+  width: 100%; padding: 10px 11px; margin: 4px 0 10px; font-size: 16px;
+  border: 1px solid var(--tg-theme-hint-color, #ccc); border-radius: 8px;
+  background: var(--tg-theme-bg-color, #fff); color: var(--tg-theme-text-color, #111);
+}
+textarea { min-height: 64px; resize: vertical; }
+.row { display: flex; gap: 8px; } .row > * { flex: 1; }
+.btn {
+  display: inline-block; border: 0; border-radius: 8px; padding: 10px 14px; font-size: 14px;
+  background: var(--tg-theme-button-color, #2481cc); color: var(--tg-theme-button-text-color, #ffffff);
+}
+.btn.ghost { background: none; border: 1px solid var(--tg-theme-hint-color, #ccc); color: var(--tg-theme-link-color, #2481cc); padding: 6px 10px; font-size: 12px; }
+.filters { display: flex; gap: 8px; margin-bottom: 10px; }
+  #f-kind, #f-trade, #f-country, #f-service { flex: 1; min-width: 0; }
+.filters select { margin: 0; }
+.hint { font-size: 12px; color: var(--tg-theme-hint-color, #777); margin: 8px 0; }
+label.switch { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 8px 0; }
+label.switch input { width: auto; margin: 0; }
+.error { color: #d04040; font-size: 13px; margin: 6px 0; }
+.ok { color: #2e9e5b; font-size: 13px; margin: 6px 0; }
+</style>
+</head>
+<body>
+<div id="page-feed" class="page active">
+  <div class="filters">
+    <select id="f-kind">
+      <option value="all" data-l="filter_all"></option>
+      <option value="supply" data-l="filter_supply"></option>
+      <option value="demand" data-l="filter_demand"></option>
+    </select>
+    <select id="f-trade"><option value="-1" data-l="filter_trade_all"></option></select>
+    <select id="f-country"><option value="" data-l="filter_country_all"></option></select>
+    <select id="f-service"><option value="" data-l="filter_service_all"></option></select>
+  </div>
+  <div id="feed"></div>
+  <button class="btn ghost" id="feed-more" data-l="btn_more" style="display:none;width:100%"></button>
+</div>
+
+<div id="page-publish" class="page">
+  <div class="card">
+    <textarea id="ai-text" data-lph="ph_ai_text" maxlength="2000"></textarea>
+    <div class="row">
+      <button class="btn ghost" id="ai-parse" data-l="btn_ai_parse" style="flex:1"></button>
+      <button class="btn" id="quick-post" data-l="btn_quick_post" style="flex:1"></button>
+    </div>
+    <input id="quick-contact" data-lph="ph_contact" maxlength="255">
+    <div class="hint" id="ai-hint"></div>
+  </div>
+  <div class="filters">
+    <select id="p-kind">
+      <option value="listing" data-l="btn_post_supply"></option>
+      <option value="demand" data-l="btn_post_demand"></option>
+    </select>
+  </div>
+  <form id="form-listing" class="card">
+    <select name="trade_type" id="l-trade"></select>
+    <input name="title" data-lph="ph_title" maxlength="200" required>
+    <input name="contact" data-lph="ph_contact" maxlength="255" required>
+    <div class="row">
+      <input name="country" id="l-country" data-lph="ph_country" maxlength="64">
+      <input name="service" id="l-service" data-lph="ph_service" maxlength="64">
+    </div>
+    <details>
+      <summary data-l="advanced_summary" style="font-size:13px;padding:6px 0"></summary>
+      <textarea name="description" data-lph="ph_desc" maxlength="500"></textarea>
+      <div class="row">
+        <input name="price_min" type="number" min="0" step="0.0001" data-lph="ph_price_min">
+        <input name="price_max" type="number" min="0" step="0.0001" data-lph="ph_price_max">
+      </div>
+      <div class="row">
+        <select name="stock_status">
+          <option value="1" data-l="stock_in"></option><option value="2" data-l="stock_low"></option><option value="0" data-l="stock_out"></option><option value="3" data-l="stock_ask"></option>
+        </select>
+        <select name="support_second">
+          <option value="2" data-l="second_any"></option><option value="1" data-l="second_yes"></option><option value="0" data-l="second_no"></option>
+        </select>
+      </div>
+      <select name="number_type">
+        <option value="0" data-l="num_type_any"></option><option value="1" data-l="num_type_real"></option><option value="2" data-l="num_type_voip"></option><option value="3" data-l="num_type_mixed"></option>
+      </select>
+    </details>
+    <button class="btn" type="submit" data-l="btn_post_supply"></button>
+    <div class="error" id="l-error"></div>
+  </form>
+  <form id="form-demand" class="card" style="display:none">
+    <select name="trade_type" id="d-trade"></select>
+    <div class="row">
+      <input name="country" data-lph="ph_country_demand" maxlength="64">
+      <input name="service" data-lph="ph_service_demand" maxlength="64">
+    </div>
+    <div class="row">
+      <input name="budget_max" type="number" min="0" step="0.0001" data-lph="ph_budget">
+      <input name="quantity" type="number" min="0" data-lph="ph_quantity">
+    </div>
+    <select name="need_second">
+      <option value="2" data-l="second_any"></option><option value="1" data-l="second_need"></option><option value="0" data-l="second_no_need"></option>
+    </select>
+    <textarea name="description" data-lph="ph_demand_desc" maxlength="500"></textarea>
+    <input name="contact" data-lph="ph_contact_short" maxlength="255" required>
+    <button class="btn" type="submit" data-l="btn_post_demand"></button>
+    <div class="error" id="d-error"></div>
+  </form>
+</div>
+
+<div id="page-mine" class="page">
+  <div class="card" id="mine-user"></div>
+  <div class="card">
+    <h3 data-l="h_notify"></h3>
+    <label class="switch"><input type="checkbox" id="n-review"><span data-l="lbl_notify_review"></span></label>
+    <label class="switch"><input type="checkbox" id="n-match"><span data-l="lbl_notify_match"></span></label>
+    <label class="switch"><input type="checkbox" id="n-system"><span data-l="lbl_notify_system"></span></label>
+    <select id="n-window"></select>
+    <div class="hint" data-l="hint_window"></div>
+    <button class="btn" id="n-save" data-l="btn_save_notify"></button>
+    <div class="ok" id="n-msg"></div>
+  </div>
+  <div class="card"><h3 data-l="h_my_supply"></h3><div id="mine-listings"></div></div>
+  <div class="card"><h3 data-l="h_my_demand"></h3><div id="mine-demands"></div></div>
+  <div class="card"><h3 data-l="label_blocks"></h3><div id="mine-blocks"></div></div>
+</div>
+
+<div id="page-detail" class="page">
+  <button class="btn ghost" id="detail-back" data-l="btn_back" style="margin-bottom:10px"></button>
+  <div id="detail-body"></div>
+</div>
+
+<nav class="tabs">
+  <button data-page="feed" class="active" data-l="tab_feed"></button>
+  <button data-page="publish" data-l="tab_publish"></button>
+  <button data-page="mine" data-l="tab_mine"></button>
+</nav>
+
+<?php if (!empty($smsAppUrls['toggle_js'])) { ?><script src="<?php echo htmlspecialchars((string)$smsAppUrls['toggle_js'], ENT_QUOTES, 'UTF-8'); ?>"></script><?php } ?>
+<script type="application/json" id="sms-app-config"><?php echo json_encode(['urls' => $smsAppUrls], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE); ?></script>
+<script>
+(function () {
+  'use strict';
+  var cfg = JSON.parse(document.getElementById('sms-app-config').textContent);
+  /* 立即启动：身份识别读 URL 哈希不依赖 SDK；SDK 仅用于 ready/expand 外观增强，
+     加载慢或 ready() 抛错都不得阻塞 UI。注意：模板编译会压平多行，内联脚本禁用 // 行注释 */
+  var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  try { if (tg) { tg.ready(); tg.expand(); } } catch (e) {}
+  (function watchSdk() {
+    var waited = 0;
+    (function poll() {
+      var sdk = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      if (sdk) { try { sdk.ready(); sdk.expand(); } catch (e) {} return; }
+      if (waited < 5000) { waited += 200; setTimeout(poll, 200); }
+    })();
+  })();
+
+  /* 运行时错误可视化：仅显示带详情的本域错误；跨域脚本的 "Script error."（telegram.org SDK 内部噪音）不展示 */
+  window.addEventListener('error', function (event) {
+    if (!event.message || event.message.indexOf('Script error') === 0) { return; }
+    var box = document.createElement('div');
+    box.className = 'card';
+    box.style.borderColor = '#d04040';
+    box.textContent = '[error] ' + event.message;
+    (document.body || document.documentElement).insertBefore(box, (document.body || document.documentElement).firstChild);
+  });
+
+  boot(tg);
+
+  function boot(tg) {
+  /* 语言字典初值 = 宿主页注入的站点默认包（cfg.urls.lang）；meta 返回后按用户 language_code 覆盖 */
+  var lang = cfg.urls.lang || {};
+  function L(key) { return lang[key] || key; }
+  /* 站点默认语言在首帧前套用（脚本位于 body 末尾，解析即执行）；meta 返回后按用户语言再套用一次 */
+  document.title = L('app_title');
+  applyStaticLang();
+  var state = { guestToken: '', tokenAt: 0, tradeNames: {},
+    countries: {}, services: {}, cursor: 0, user: null, claimable: false };
+
+  /* 访客 _token 绑定 IP+UA 且 TTL 600s：8 分钟主动刷新；Forbidden 时换新令牌重试一次 */
+  function ensureToken(force) {
+    var fresh = state.guestToken && (Date.now() - state.tokenAt) < 8 * 60 * 1000;
+    if (fresh && !force) { return Promise.resolve(); }
+    return api('meta', 'GET').then(function (r) {
+      if (r.status === 'success' && r.guest_token) {
+        state.guestToken = r.guest_token;
+        state.tokenAt = Date.now();
+      }
+    });
+  }
+
+  /* initData 取值链：SDK → 手动解析 location.hash 的 tgWebAppData → SDK 的 sessionStorage 缓存
+     （Desktop 存在 SDK 取空/刷新后变空的已知问题：tdesktop#28303、vue-telegram#18） */
+  function tgInitData() {    if (tg && tg.initData) { return tg.initData; }
+    var marker = 'tgWebAppData=';
+    if (window.location.hash && window.location.hash.indexOf(marker) >= 0) {
+      var parts = window.location.hash.replace(/^#/, '').split('&');
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].indexOf(marker) === 0) {
+          var raw = parts[i].substr(marker.length);
+          try { return decodeURIComponent(raw); } catch (e) { return raw; }
+        }
+      }
+    }
+    try {
+      var stored = JSON.parse(window.sessionStorage.getItem('__telegram__initParams'));
+      if (stored && stored.tgWebAppData) { return stored.tgWebAppData; }
+    } catch (e) {}
+    return '';
+  }
+
+  function api(name, method, body) {
+    var url = cfg.urls[name] || '';
+    var headers = {};
+    var initData = tgInitData();
+    if (initData) { headers['X-Tg-Init-Data'] = initData; }
+    var options = { method: method || 'GET', headers: headers };
+    if (method === 'POST') {
+      var form = new URLSearchParams();
+      Object.keys(body || {}).forEach(function (k) {
+        if (Array.isArray(body[k])) { body[k].forEach(function (v) { form.append(k + '[]', v); }); }
+        else { form.append(k, body[k]); }
+      });
+      if (state.guestToken) { form.append('_token', state.guestToken); }
+      if (initData) { form.append('init_data', initData); }
+      options.body = form.toString();
+      headers['Content-Type'] = 'application/x-www-form-urlencoded';
+    }
+    return fetch(url, options).then(function (r) { return r.json(); });
+  }
+  function post(name, body) {
+    return ensureToken(false).then(function () {
+      return api(name, 'POST', body).then(function (r) {
+        if (r.status === 'error' && r.message === 'Forbidden') {
+          return ensureToken(true).then(function () { return api(name, 'POST', body); });
+        }
+        return r;
+      });
+    }).catch(function (e) {
+      /* 全局兜底：携带具体错误（Failed to fetch=网络/边缘拦截；Unexpected token=收到HTML） */
+      var detail = e && e.message ? e.message : 'unknown';
+      return { status: 'error', message: L('msg_network_detail').replace('{d}', detail) };
+    });
+  }
+  function el(id) { return document.getElementById(id); }
+  function text(node, value) { node.textContent = value; return node; }
+  function clear(node) { while (node.firstChild) { node.removeChild(node.firstChild); } }
+  /* 静态壳文案统一由字典回填（data-l=textContent，data-lph=placeholder）；标记里的中文初值仅为 meta 返回前的兜底 */
+  function applyStaticLang() {
+    var nodes = document.querySelectorAll('[data-l]');
+    for (var i = 0; i < nodes.length; i++) { nodes[i].textContent = L(nodes[i].getAttribute('data-l')); }
+    var phs = document.querySelectorAll('[data-lph]');
+    for (var j = 0; j < phs.length; j++) { phs[j].placeholder = L(phs[j].getAttribute('data-lph')); }
+  }
+
+  /* ---------- meta / auth ---------- */
+  api('meta').then(function (r) {
+    if (r.status !== 'success') { return; }
+    state.guestToken = r.guest_token || '';
+    state.tokenAt = Date.now();
+    if (r.lang) { lang = r.lang; }
+    /* 语言字典就位：html lang、标题、全部 data-l/data-lph 静态文案、initData 警告条按用户语言重渲染 */
+    document.documentElement.lang = r.locale || 'zh';
+    document.title = L('app_title');
+    applyStaticLang();
+    var warnBox = el('initdata-warn');
+    if (warnBox) { text(warnBox, L('msg_no_initdata') + (warnBox.getAttribute('data-diag') || '')); }
+    state.tradeNames = { sms: L('filter_supply'), account: L('filter_demand'), mixed: 'MIX', other: 'ETC', email: L('filter_email') };
+    var tradeSel = el('f-trade');
+    Object.keys(r.trade_switch || {}).forEach(function (key) {
+      if (!r.trade_switch[key]) { return; }
+      var opt = document.createElement('option');
+      opt.value = { sms: 0, account: 1, mixed: 2, other: 3, email: 4 }[key];
+      text(opt, state.tradeNames[key] || key);
+      tradeSel.appendChild(opt);
+    });
+    (r.countries || []).forEach(function (c) {
+      if (!state.countries[c.canonical]) {
+        state.countries[c.canonical] = c.alias;
+        var opt = document.createElement('option'); opt.value = c.canonical;
+        text(opt, c.alias + ' (' + c.canonical.toUpperCase() + ')');
+        el('f-country').appendChild(opt);
+      }
+    });
+    (r.platforms || []).forEach(function (p) {
+      if (!state.services[p.canonical]) {
+        state.services[p.canonical] = p.alias;
+        var opt = document.createElement('option'); opt.value = p.canonical;
+        text(opt, p.alias);
+        el('f-service').appendChild(opt);
+      }
+    });
+    fillTradeSelect('l-trade', r.trade_switch); fillTradeSelect('d-trade', r.trade_switch);
+  }).then(function () {
+    /* 登录门槛必须用 tgInitData()（哈希直读）而非 SDK 是否加载：telegram.org 被墙时 SDK 不加载，
+       但哈希里的 initData 完整可用（与所有 API 的鉴权头同源）；判 SDK 会导致 API 已登录而 UI 永不登录 */
+    if (!tgInitData()) { return; }
+    return post('tgAuth', {}).then(function (r) {
+      if (r.status === 'success') {
+        state.user = r; state.claimable = !!r.claimable;
+        /* 登录完成晚于详情渲染（深链启动竞态）：详情页开着则重渲染以显示评价/拉黑按钮 */
+        if (el('page-detail').classList.contains('active') && lastDetailParam) { openDetail(lastDetailParam); }
+      }
+    });
+  });
+
+  function fillTradeSelect(id, switches) {
+    var map = { sms: 0, account: 1, mixed: 2, other: 3, email: 4 };
+    Object.keys(map).forEach(function (key) {
+      if (!switches[key]) { return; }
+      var opt = document.createElement('option'); opt.value = map[key];
+      text(opt, state.tradeNames[key]);
+      el(id).appendChild(opt);
+    });
+  }
+
+  /* ---------- feed ---------- */
+  function fetchFeed() {
+    /* 双模式：全部=混合流（纯时间线，无筛选）；货源/需求=原筛选端点 */
+    var kind = el('f-kind').value;
+    if (kind === 'listing') { kind = 'supply'; }
+    var url = kind === 'all' ? cfg.urls.feed : (kind === 'demand' ? cfg.urls.demands : cfg.urls.listings);
+    url = url + '?kind=' + encodeURIComponent(kind)
+      + '&cursor=' + encodeURIComponent(state.cursor)
+      + '&trade_type=' + encodeURIComponent(el('f-trade').value)
+      + '&country=' + encodeURIComponent(el('f-country').value)
+      + '&service=' + encodeURIComponent(el('f-service').value);
+    var headers = {};
+    var initData = tgInitData();
+    if (initData) { headers['X-Tg-Init-Data'] = initData; }
+    return fetch(url, { headers: headers }).then(function (r) { return r.json(); }).then(renderFeed);
+  }
+  function renderFeed(r) {
+    if (r.status !== 'success') { return; }
+    (r.items || []).forEach(function (item) { el('feed').appendChild(feedCard(item)); });
+    state.cursor = r.cursor || '';
+    el('feed-more').style.display = state.cursor ? 'block' : 'none';
+  }
+  function feedCard(item) {
+    var card = document.createElement('div'); card.className = 'card';
+    card.style.cursor = 'pointer';
+    var isDemand = item.type === 'demand' || (item.type === undefined && item.title === undefined);
+    card.addEventListener('click', function () { openDetail((isDemand ? 'D' : 'L') + item.id); });
+    /* 供/求角标（蓝/橙） */
+    /* 推特骨架：头像圆 + 右侧内容 */
+    var tw = document.createElement('div'); tw.className = 'tw';
+    tw.appendChild(avatarEl(item.contact || String(item.id), 42));
+    var body = document.createElement('div'); body.className = 'tw-body';
+    var titleLine = document.createElement('div');
+    titleLine.style.cssText = 'font-size:15px;font-weight:600;line-height:1.4;margin-bottom:3px';
+    var badge = document.createElement('span');
+    badge.textContent = isDemand ? L('badge_demand') : L('badge_supply');
+    badge.style.cssText = 'display:inline-block;margin-right:5px;padding:0 6px;border-radius:3px;color:#fff;font-size:11px;font-weight:600;background:' + (isDemand ? '#e07030' : '#2563eb');
+    titleLine.appendChild(badge);
+    titleLine.appendChild(document.createTextNode(item.title || item.description || ''));
+    body.appendChild(titleLine);
+    var meta = document.createElement('div'); meta.className = 'meta-line';
+    var parts = [state.tradeNames[{ 0: 'sms', 1: 'account', 2: 'mixed', 3: 'other' }[item.trade_type]] || '-',
+      item.country || 'GL', item.service || '-'];
+    text(meta, parts.join(' · ') + (item.support_second === 1 ? ' · ' + L('badge_second') : ''));
+    body.appendChild(meta);
+    if (isDemand && item.budget_max > 0) {
+      var budget = document.createElement('div'); budget.className = 'meta-line price';
+      text(budget, L('label_budget') + ' ≤ ' + item.budget_max + ' ' + item.currency);
+      body.appendChild(budget);
+    }
+    if (!isDemand && (item.price_min > 0 || item.price_max > 0)) {
+      var price = document.createElement('div'); price.className = 'meta-line price';
+      text(price, (item.price_min || item.price_max) + ' ~ ' + (item.price_max || item.price_min) + ' ' + item.currency);
+      body.appendChild(price);
+    }
+    if (item.description && !isDemand) {
+      var desc = document.createElement('div'); desc.className = 'meta-line'; text(desc, item.description);
+      body.appendChild(desc);
+    }
+    if (isDemand && item.quantity > 0) {
+      var qty = document.createElement('div'); qty.className = 'meta-line'; text(qty, L('label_quantity') + L('sep_colon') + item.quantity);
+      body.appendChild(qty);
+    }
+    var contact = document.createElement('div'); contact.className = 'contact';
+    var cStr = item.contact || '';
+    if (/^@[\w]{4,}$/.test(cStr)) {
+      var ca = document.createElement('a');
+      ca.href = 'https://t.me/' + cStr.slice(1); ca.target = '_blank'; ca.rel = 'noopener';
+      text(ca, L('label_contact') + ' ' + cStr);
+      contact.appendChild(ca);
+    } else {
+      text(contact, L('label_contact') + ': ' + cStr);
+    }
+    body.appendChild(contact);
+    tw.appendChild(body);
+    card.appendChild(tw);
+    return card;
+  }
+  el('feed-more').addEventListener('click', fetchFeed);
+  el('f-kind').addEventListener('change', function () { fetchFeedReset(); });
+  ['f-trade', 'f-country', 'f-service'].forEach(function (id) {
+    el(id).addEventListener('change', function () { fetchFeedReset(); });
+  });
+  function fetchFeedReset() { state.cursor = 0; clear(el('feed')); fetchFeed(); }
+
+  /* ---------- publish ---------- */
+  el('ai-parse').addEventListener('click', function () {
+    var rawText = el('ai-text').value.trim();
+    clear(el('ai-hint'));
+    if (!rawText) { text(el('ai-hint'), L('msg_need_text')); return; }
+    text(el('ai-hint'), L('msg_parsing'));
+    this.disabled = true;
+    /* post() 自带访客令牌刷新 + Forbidden 重试；服务端有 20s 硬上限，无需前端 abort */
+    post('postAiPreview', { text: rawText }).then(function (r) {
+      el('ai-parse').disabled = false;
+      if (r.status !== 'success') { text(el('ai-hint'), r.message || L('parse_fail')); return; }
+      var d = r;
+      var isDemand = d.role === 'demand' || (d.price_max <= 0 && d.price_min <= 0 && /求|收|需要|寻找/.test(rawText));
+      el('p-kind').value = isDemand ? 'demand' : 'listing';
+      el('p-kind').dispatchEvent(new Event('change'));
+      var form = isDemand ? el('form-demand') : el('form-listing');
+      form.querySelector('[name=country]').value = (d.countries || []).join(',') || '';
+      form.querySelector('[name=service]').value = d.service || '';
+      if (!isDemand) {
+        form.querySelector('[name=title]').value = d.title || '';
+        form.querySelector('[name=description]').value = rawText;
+        form.querySelector('[name=price_min]').value = d.price_min > 0 ? d.price_min : '';
+        form.querySelector('[name=price_max]').value = d.price_max > 0 ? d.price_max : '';
+        if (d.support_second === 0 || d.support_second === 1) { form.querySelector('[name=support_second]').value = d.support_second; }
+        if (d.number_type) { form.querySelector('[name=number_type]').value = d.number_type; }
+      } else {
+        form.querySelector('[name=description]').value = rawText;
+        form.querySelector('[name=budget_max]').value = d.price_max > 0 ? d.price_max : '';
+      }
+      if (d.contact) { form.querySelector('[name=contact]').value = d.contact; }
+      text(el('ai-hint'), L('msg_parsed'));
+    });
+  });
+  el('quick-post').addEventListener('click', function () {
+    var rawText = el('ai-text').value.trim();
+    var contact = el('quick-contact').value.trim();
+    clear(el('ai-hint'));
+    if (!rawText) { text(el('ai-hint'), L('msg_need_text')); return; }
+    if (!contact) { text(el('ai-hint'), L('msg_need_contact')); return; }
+    this.disabled = true; text(this, L('msg_publishing'));
+    post('postQuick', { text: rawText, contact: contact }).then(function (r) {
+      el('quick-post').disabled = false; text(el('quick-post'), L('btn_quick_post'));
+      if (r.status !== 'success') { text(el('ai-hint'), r.message || L('publish_fail')); return; }
+      el('ai-text').value = ''; el('quick-contact').value = '';
+      text(el('ai-hint'), L('msg_quick_published'));
+      el('f-kind').value = 'all'; fetchFeedReset();
+    });
+  });
+  el('p-kind').addEventListener('change', function () {
+    var listing = this.value === 'listing';
+    el('form-listing').style.display = listing ? 'block' : 'none';
+    el('form-demand').style.display = listing ? 'none' : 'block';
+  });
+  el('form-listing').addEventListener('submit', function (e) {
+    e.preventDefault();
+    clear(el('l-error'));
+    var body = {};
+    new FormData(this).forEach(function (v, k) { body[k] = v; });
+    post('postListing', body).then(function (r) {
+      if (r.status !== 'success') { text(el('l-error'), r.message || L('msg_failed')); return; }
+      e.target.reset();
+      text(el('l-error'), L('msg_quick_published'));
+      fetchFeedReset();
+    });
+  });
+  el('form-demand').addEventListener('submit', function (e) {
+    e.preventDefault();
+    clear(el('d-error'));
+    var body = {};
+    new FormData(this).forEach(function (v, k) { body[k] = v; });
+    post('postDemand', body).then(function (r) {
+      if (r.status !== 'success') { text(el('d-error'), r.message || L('msg_failed')); return; }
+      e.target.reset();
+      text(el('d-error'), L('msg_quick_published'));
+    });
+  });
+
+  /* ---------- mine ---------- */
+  var tabs = document.querySelectorAll('.tabs button');
+  tabs.forEach && tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      tabs.forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      ['feed', 'publish', 'mine'].forEach(function (p) {
+        el('page-' + p).classList.toggle('active', p === btn.dataset.page);
+      });
+      /* 切页时关闭残留的详情页（此前 detail 保持 active 会叠在目标页下方造成串页） */
+      el('page-detail').classList.remove('active');
+      if (tg && tg.BackButton) { try { tg.BackButton.hide(); } catch (e) {} }
+      if (btn.dataset.page === 'mine') { loadMine(); }
+    });
+  });
+  /* 剩余有效期标签：未过期显示剩余天数，已过期提示可设新档位恢复展示（expire_at 秒级时间戳） */
+  function remainingLabel(expireAt) {
+    var ms = expireAt * 1000 - Date.now();
+    if (ms <= 0) { return L('expiry_expired'); }
+    return L('expiry_days_left').replace('{n}', String(Math.ceil(ms / 86400000)));
+  }
+  /* 有效期档位选择：点「有效期」后原位展开预设按钮，选中即提交（档位与后端 EXPIRY_DAY_CHOICES 一致） */
+  function expiryPicker(kind, id) {
+    var wrap = document.createElement('span');
+    text(wrap, L('expiry_set'));
+    [3, 7, 30, 90].forEach(function (days) {
+      var b = document.createElement('button'); b.className = 'btn ghost'; text(b, days + L('day_unit'));
+      b.addEventListener('click', function () {
+        b.disabled = true; text(b, '…');
+        post(kind === 'L' ? 'postListingExpiry' : 'postDemandExpiry', { id: id, days: days }).then(loadMine);
+      });
+      wrap.appendChild(b);
+    });
+    return wrap;
+  }
+  /* 行内编辑表单：货源改标题/说明/联系方式/价格（postListingEdit），需求改说明/联系方式/预算（postDemandEdit）。
+     再次点「编辑」收起；表单挂在对应行下方 */
+  function editForm(kind, item) {
+    var box = document.createElement('div');
+    box.id = 'edit-' + kind + '-' + item.id;
+    box.style.cssText = 'margin:6px 0 2px';
+    function input(tag, placeholder, value, maxlength) {
+      var f = document.createElement(tag);
+      f.placeholder = placeholder;
+      f.value = value === undefined || value === null ? '' : String(value);
+      if (maxlength) { f.maxLength = maxlength; }
+      if (tag === 'textarea') { f.setAttribute('rows', '2'); }
+      f.style.cssText = 'width:100%;box-sizing:border-box;margin:3px 0;padding:6px 8px;border:1px solid var(--tg-theme-hint-color,#ccc);border-radius:6px';
+      return f;
+    }
+    function saveButton(fields, apiName) {
+      var save = document.createElement('button'); save.className = 'btn'; text(save, L('btn_save'));
+      save.addEventListener('click', function () {
+        save.disabled = true; text(save, '…');
+        var body = { id: item.id };
+        fields.forEach(function (f) { body[f.name] = f.v(); });
+        post(apiName, body).then(function (r) {
+          if (r.status === 'success') { loadMine(); return; }
+          save.disabled = false; text(save, L('btn_save'));
+          text(msg, r.message || L('msg_failed'));
+        });
+      });
+      return save;
+    }
+    var msg = document.createElement('div'); msg.className = 'hint';
+    if (kind === 'L') {
+      var title = input('input', L('edit_title'), item.title, 200);
+      var desc = input('textarea', L('label_desc'), item.description, 500);
+      var contact = input('input', L('label_contact'), item.contact, 255);
+      var pmin = input('input', L('ph_price_min'), (item.price_min || 0) > 0 ? item.price_min : '');
+      var pmax = input('input', L('ph_price_max'), (item.price_max || 0) > 0 ? item.price_max : '');
+      pmin.type = 'number'; pmax.type = 'number';
+      box.appendChild(title); box.appendChild(desc); box.appendChild(contact);
+      box.appendChild(pmin); box.appendChild(pmax);
+      box.appendChild(saveButton([
+        { name: 'title', v: function () { return title.value; } },
+        { name: 'description', v: function () { return desc.value; } },
+        { name: 'contact', v: function () { return contact.value; } },
+        { name: 'price_min', v: function () { return pmin.value || 0; } },
+        { name: 'price_max', v: function () { return pmax.value || 0; } }
+      ], 'postListingEdit'));
+    } else {
+      var desc2 = input('textarea', L('ph_demand_desc'), item.description, 500);
+      var contact2 = input('input', L('label_contact'), item.contact, 255);
+      var budget = input('input', L('ph_budget'), (item.budget_max || 0) > 0 ? item.budget_max : '');
+      budget.type = 'number';
+      box.appendChild(desc2); box.appendChild(contact2); box.appendChild(budget);
+      box.appendChild(saveButton([
+        { name: 'description', v: function () { return desc2.value; } },
+        { name: 'contact', v: function () { return contact2.value; } },
+        { name: 'budget_max', v: function () { return budget.value || 0; } }
+      ], 'postDemandEdit'));
+    }
+    box.appendChild(msg);
+    return box;
+  }
+  function loadMine() {
+    if (!state.user) { clear(el('mine-user')); el('mine-user').appendChild(text(document.createElement('div'), L('msg_need_login'))); }
+    else {
+      clear(el('mine-user'));
+      el('mine-user').appendChild(text(document.createElement('div'), (state.user.first_name || '') + ' (@' + (state.user.tg_username || state.user.username || '') + ')'));
+      if (state.claimable) {
+        var claimBtn = document.createElement('button'); claimBtn.className = 'btn'; text(claimBtn, L('btn_claim'));
+        claimBtn.addEventListener('click', function () {
+          post('claim', {}).then(function (r) {
+            state.claimable = false; claimBtn.remove();
+            loadMine();
+          });
+        });
+        el('mine-user').appendChild(claimBtn);
+      }
+    }
+    /* 单请求聚合：my 一次返回 货源/需求/偏好/拉黑，避免多 GET 突发触发 CC 防护 */
+    api('my').then(function (r) {
+      if (r.status !== 'success') { clear(el('mine-blocks')); text(el('mine-blocks'), r.message || L('msg_load_fail')); return; }
+      state.claimable = !!r.claimable;
+      clear(el('mine-listings'));
+      (r.listings || []).forEach(function (item) {
+        var row = document.createElement('div'); row.className = 'meta-line';
+        text(row, '#' + item.id + ' ' + item.title + (item.status === 1 ? remainingLabel(item.expire_at) : L('label_listing_offline')));
+        if (item.status === 1) {
+          var editBtn = document.createElement('button'); editBtn.className = 'btn ghost'; text(editBtn, L('btn_edit'));
+          editBtn.addEventListener('click', function () {
+            var form = document.getElementById('edit-L-' + item.id);
+            if (form) { form.remove(); return; }
+            row.parentNode.insertBefore(editForm('L', item), row.nextSibling);
+          });
+          var refresh = document.createElement('button'); refresh.className = 'btn ghost'; text(refresh, L('btn_refresh'));
+          refresh.addEventListener('click', function () { refresh.disabled = true; text(refresh, '…'); post('postListingRefresh', { id: item.id }).then(loadMine); });
+          var offline = document.createElement('button'); offline.className = 'btn ghost'; text(offline, L('btn_offline'));
+          offline.addEventListener('click', function () { offline.disabled = true; text(offline, '…'); post('postListingOffline', { id: item.id }).then(loadMine); });
+          var expiry = document.createElement('button'); expiry.className = 'btn ghost'; text(expiry, L('btn_expiry'));
+          expiry.addEventListener('click', function () { row.replaceChild(expiryPicker('L', item.id), expiry); });
+          row.appendChild(editBtn); row.appendChild(refresh); row.appendChild(offline); row.appendChild(expiry);
+        }
+        el('mine-listings').appendChild(row);
+      });
+      /* 空列表提示：有机器人代发记录时引导到顶部认领（未认领记录不出现在列表，用户无从得知入口） */
+      if (!(r.listings || []).length) {
+        text(el('mine-listings'), state.claimable ? L('hint_claim_supply') : L('none_supply'));
+      }
+      clear(el('mine-demands'));
+      (r.demands || []).forEach(function (item) {
+        var row = document.createElement('div'); row.className = 'meta-line';
+        text(row, '#' + item.id + ' ' + (item.description || '') + (item.status === 1 ? remainingLabel(item.expire_at) : L('label_demand_closed')));
+        if (item.status === 1) {
+          var demandEdit = document.createElement('button'); demandEdit.className = 'btn ghost'; text(demandEdit, L('btn_edit'));
+          demandEdit.addEventListener('click', function () {
+            var form = document.getElementById('edit-D-' + item.id);
+            if (form) { form.remove(); return; }
+            row.parentNode.insertBefore(editForm('D', item), row.nextSibling);
+          });
+          var close = document.createElement('button'); close.className = 'btn ghost'; text(close, L('btn_close'));
+          close.addEventListener('click', function () { close.disabled = true; text(close, '…'); post('postDemandClose', { id: item.id }).then(loadMine); });
+          var demandExpiry = document.createElement('button'); demandExpiry.className = 'btn ghost'; text(demandExpiry, L('btn_expiry'));
+          demandExpiry.addEventListener('click', function () { row.replaceChild(expiryPicker('D', item.id), demandExpiry); });
+          row.appendChild(demandEdit); row.appendChild(close); row.appendChild(demandExpiry);
+        }
+        el('mine-demands').appendChild(row);
+      });
+      if (!(r.demands || []).length) {
+        text(el('mine-demands'), state.claimable ? L('hint_claim_demand') : L('none_demand'));
+      }
+      /* 通知偏好 + 拉黑清单渲染（数据来自聚合的 my 响应） */
+      el('n-review').checked = r.notify.notify_review === 1;
+    el('n-match').checked = r.notify.notify_demand_match === 1;
+    el('n-system').checked = r.notify.notify_system === 1;
+    var win = el('n-window'); clear(win);
+    (r.notify.window_choices || [0, 6, 12, 24, 48]).forEach(function (h) {
+      var opt = document.createElement('option'); opt.value = h;
+      text(opt, h === 0 ? L('window_off') : L('window_hours').replace('{h}', String(h)));
+      win.appendChild(opt);
+    });
+    win.value = r.notify.dedup_window_hours;
+    clear(el('mine-blocks'));
+    var blocks = r.blocks || [];
+    if (!blocks.length) { text(el('mine-blocks'), L('label_no_blocks')); return; }
+    blocks.forEach(function (b) {
+      var row = document.createElement('div'); row.className = 'meta-line';
+      text(row, 'TG #' + (b.blocked_tg_id || b.blocked_user_id));
+      var un = document.createElement('button'); un.className = 'btn ghost'; text(un, L('btn_unblock'));
+      un.addEventListener('click', function () {
+        un.disabled = true; text(un, L('btn_processing'));
+        post('postUnblock', { target_tg: b.blocked_tg_id, target_user: b.blocked_user_id }).then(loadMine);
+      });
+      row.appendChild(un);
+      el('mine-blocks').appendChild(row);
+    });
+  });
+  }
+  el('n-save').addEventListener('click', function () {
+    clear(el('n-msg'));
+    post('postNotifyPref', {
+      notify_review: el('n-review').checked ? 1 : 0,
+      notify_demand_match: el('n-match').checked ? 1 : 0,
+      notify_system: el('n-system').checked ? 1 : 0,
+      dedup_window_hours: el('n-window').value
+    }).then(function (r) {
+      text(el('n-msg'), r.status === 'success' ? (r.message || 'ok') : (r.message || L('msg_failed')));
+    });
+  });
+
+  /* ---------- 详情页与深链（startapp / ?item=） ---------- */
+  function startParam() {
+    if (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) { return String(tg.initDataUnsafe.start_param); }
+    var marker = 'tgWebAppStartParam=';
+    if (window.location.hash && window.location.hash.indexOf(marker) >= 0) {
+      var parts = window.location.hash.replace(/^#/, '').split('&');
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].indexOf(marker) === 0) {
+          var raw = parts[i].substr(marker.length);
+          try { return decodeURIComponent(raw); } catch (e) { return raw; }
+        }
+      }
+    }
+    /* 直链 startapp 启动时 tgWebAppStartParam 实测位于查询串而非 hash（2026-10-26 服务端访问日志证实），
+       故查询串两键都在取值链内；hash 通道保留给按 hash 传参的客户端 */
+    try {
+      var query = new URLSearchParams(window.location.search);
+      return query.get('tgWebAppStartParam') || query.get('item') || '';
+    } catch (e) { return ''; }
+  }
+  var detailFrom = 'feed';
+  var detailStack = [];
+  function showDetail() {
+    ['feed', 'publish', 'mine'].forEach(function (p) { el('page-' + p).classList.remove('active'); });
+    el('page-detail').classList.add('active');
+    if (tg && tg.BackButton) { try { tg.BackButton.show(); } catch (e) {} }
+  }
+  function closeDetail() {
+    /* 详情内跳详情（相关推荐）：返回键回上一条详情，栈空才退出详情页 */
+    if (detailStack.length) { openDetail(detailStack.pop(), true); return; }
+    el('page-detail').classList.remove('active');
+    el('page-' + detailFrom).classList.add('active');
+    if (tg && tg.BackButton) { try { tg.BackButton.hide(); } catch (e) {} }
+  }
+  /* 确定性色板：hash(字符串) → 7 色 Telegram 风格色板，同人同色 */
+  var AV_COLORS = ['#e17055', '#00b894', '#0984e3', '#6c5ce7', '#e84393', '#fd79a8', '#00cec9'];
+  function avatarColor(str) {
+    var h = 0;
+    for (var i = 0; i < str.length; i++) { h = ((h << 5) - h + str.charCodeAt(i)) | 0; }
+    return AV_COLORS[Math.abs(h) % AV_COLORS.length];
+  }
+  function avatarEl(contact, size) {
+    var s = (contact || '?').replace(/^@/, '');
+    var av = document.createElement('div'); av.className = 'tw-av';
+    av.style.background = avatarColor(contact || '?');
+    if (size) { av.style.width = av.style.height = size + 'px'; }
+    text(av, (s.charAt(0) || '?').toUpperCase());
+    return av;
+  }
+  /* 翻译标记条（文案由服务端拼好）：text 交换模式；data-prefix 供需求标题回填前缀 */
+  function translateStrip(meta, prefix) {
+    var strip = document.createElement('div');
+    strip.style.cssText = 'margin:2px 0 6px;font-size:12px;color:var(--tg-theme-hint-color,#777);display:flex;align-items:center;gap:10px;flex-wrap:wrap';
+    var span = document.createElement('span'); text(span, meta.label || ''); strip.appendChild(span);
+    var link = document.createElement('a');
+    link.href = 'javascript:;'; link.className = 'my-translate-toggle';
+    link.style.cssText = 'color:var(--tg-theme-link-color,#2481cc);cursor:pointer;text-decoration:none;font-weight:600';
+    link.setAttribute('data-swap', 'text');
+    link.setAttribute('data-api', meta.api_url || '');
+    link.setAttribute('data-type', meta.entity_type || 0);
+    link.setAttribute('data-id', meta.entity_id || 0);
+    link.setAttribute('data-created-at', meta.created_at || 0);
+    link.setAttribute('data-context-id', meta.context_id || 0);
+    link.setAttribute('data-locale', meta.locale || '');
+    link.setAttribute('data-target', '#my-translate-body');
+    link.setAttribute('data-prefix', prefix || '');
+    link.setAttribute('data-label-original', meta.show_original || '');
+    link.setAttribute('data-label-translation', meta.show_translation || '');
+    text(link, meta.show_original || '');
+    strip.appendChild(link);
+    return strip;
+  }
+  function fmtTime(ts) { var d = new Date(ts * 1000); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  /* 联系方式渲染：@username → t.me 链接；URL → 原链；其他（手机号等）→ 文本 + 复制按钮 */
+  function contactRow(label, contact) {
+    var line = document.createElement('div'); line.className = 'contact';
+    var b = document.createElement('b'); text(b, label + L('sep_colon')); line.appendChild(b);
+    var c = String(contact || '');
+    if (/^@[\w]{4,}$/.test(c)) {
+      var a = document.createElement('a');
+      a.href = 'https://t.me/' + c.slice(1); a.target = '_blank'; a.rel = 'noopener';
+      text(a, c);
+      line.appendChild(a);
+    } else if (/^https?:\/\//.test(c)) {
+      var a2 = document.createElement('a');
+      a2.href = c; a2.target = '_blank'; a2.rel = 'noopener'; text(a2, c);
+      line.appendChild(a2);
+    } else {
+      line.appendChild(document.createTextNode(c));
+    }
+    var btn = document.createElement('button'); btn.className = 'copy-btn'; btn.type = 'button'; text(btn, L('btn_copy'));
+    btn.addEventListener('click', function () {
+      var done = function () { text(btn, L('msg_copy_ok')); setTimeout(function () { text(btn, L('btn_copy')); }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(c).then(done, function () { legacyCopy(c); done(); });
+      } else { legacyCopy(c); done(); }
+    });
+    line.appendChild(btn);
+    return line;
+  }
+  function legacyCopy(value) {
+    var ta = document.createElement('textarea');
+    ta.value = value; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  function detailRow(label, value) {
+    var line = document.createElement('div'); line.className = 'meta-line';
+    var b = document.createElement('b'); text(b, label + L('sep_colon')); line.appendChild(b);
+    line.appendChild(document.createTextNode(value));
+    return line;
+  }
+  function detailReputation(d, card) {
+    var rep = d.reputation || { review_count: 0, good_count: 0, reviews: [] };
+    var line = document.createElement('div'); line.className = 'meta-line';
+    var b = document.createElement('b'); text(b, L('label_reputation') + L('sep_colon')); line.appendChild(b);
+    var pct = rep.review_count > 0 ? Math.round(rep.good_count * 100 / rep.review_count) + L('rep_good_pct') : L('label_no_reviews');
+    text(line, ' ' + rep.good_count + '/' + rep.review_count + '（' + pct + '）');
+    card.appendChild(line);
+    (rep.reviews || []).forEach(function (rv) {
+      var line2 = document.createElement('div'); line2.className = 'meta-line';
+      var names = ['👍', '😐', '👎'];
+      text(line2, names[rv.score] + '【' + (rv.verified ? L('label_review_verified') : L('label_review_unverified')) + '】');
+      /* 评价人可点击溯源：真实用户名 → t.me；自动账号 → tg:// 打开 Telegram 资料 */
+      if (rv.link) {
+        var who = document.createElement('a');
+        who.href = rv.link; who.target = '_blank'; who.rel = 'noopener';
+        who.style.color = 'var(--tg-theme-link-color, #2481cc)'; who.style.fontWeight = '600';
+        text(who, rv.name || L('anonymous'));
+        line2.appendChild(who);
+      } else {
+        line2.appendChild(document.createTextNode(rv.name || L('anonymous')));
+      }
+      line2.appendChild(document.createTextNode(L('sep_colon') + (rv.content || L('no_review_text')) + ' · ' + fmtTime(rv.created_at)));
+      card.appendChild(line2);
+    });
+    /* 写评价（自评/未登录由服务端校验并返回明确提示） */
+    if (d.author_tg_id) {
+      var btn = document.createElement('button'); btn.className = 'btn ghost'; btn.type = 'button'; text(btn, L('btn_write_review'));
+      var form = document.createElement('div'); form.style.display = 'none'; form.className = 'mt-2';
+      var sel = document.createElement('select');
+      [['0', L('score_good')], ['1', L('score_mid')], ['2', L('score_bad')]].forEach(function (o) {
+        var opt = document.createElement('option'); opt.value = o[0]; text(opt, o[1]); sel.appendChild(opt);
+      });
+      var ta = document.createElement('textarea'); ta.maxLength = 500; ta.placeholder = L('ph_review');
+      var submit = document.createElement('button'); submit.className = 'btn'; submit.type = 'button'; text(submit, L('btn_submit_review'));
+      var msg = document.createElement('div'); msg.className = 'ok';
+      submit.addEventListener('click', function () {
+        submit.disabled = true;
+        post('postReview', { listing_id: d.id, score: sel.value, content: ta.value }).then(function (r) {
+          submit.disabled = false;
+          if (r.status !== 'success') { text(msg, r.message || L('msg_failed')); return; }
+          text(msg, L(r.verified ? 'msg_review_ok_verified' : 'msg_review_ok'));
+          openDetail('L' + d.id);
+        });
+      });
+      form.appendChild(sel); form.appendChild(ta); form.appendChild(submit); form.appendChild(msg);
+      btn.addEventListener('click', function () {
+        form.style.display = form.style.display === 'none' ? 'block' : 'none';
+      });
+      card.appendChild(btn); card.appendChild(form);
+    }
+  }
+  function detailBlockButton(d, card) {
+    if (!d.author_tg_id) { return; }
+    var btn = document.createElement('button'); btn.className = 'btn ghost'; btn.type = 'button'; text(btn, L('btn_block'));
+    btn.addEventListener('click', function () {
+      post('postBlock', { target_tg: d.author_tg_id, target_user: d.user_id || 0 }).then(function (r) {
+        if (r.status === 'success') { text(btn, L('msg_block_ok')); btn.disabled = true; }
+      });
+    });
+    card.appendChild(btn);
+  }
+  var lastDetailParam = '';
+  function openDetail(param, isBack) {
+    param = String(param || '');
+    var kind = param.charAt(0), id = param.substr(1);
+    if ((kind !== 'L' && kind !== 'D') || !/^\d+$/.test(id)) { return; }
+    if (!isBack && el('page-detail').classList.contains('active') && lastDetailParam) {
+      detailStack.push(lastDetailParam);
+    }
+    lastDetailParam = param;
+    ['feed', 'publish', 'mine'].forEach(function (p) {
+      if (el('page-' + p).classList.contains('active')) { detailFrom = p; }
+    });
+    var body = el('detail-body'); clear(body);
+    text(body, L('loading'));
+    showDetail();
+    var url = (kind === 'L' ? cfg.urls.listingDetail : cfg.urls.demandDetail).replace('ITEMID', id);
+    var headers = {}; var initData = tgInitData();
+    if (initData) { headers['X-Tg-Init-Data'] = initData; }
+    fetch(url, { headers: headers }).then(function (r) { return r.json(); }).then(function (r) {
+      if (r.status !== 'success') { clear(body); text(body, r.message || L('msg_load_fail')); return; }
+      var d = r; clear(body);
+      var card = document.createElement('div'); card.className = 'card';
+      /* 详情头像圆（与列表同人同色，联系方式是唯一身份锚） */
+      var detAv = avatarEl(d.contact || ('?' + id), 48);
+      detAv.style.marginBottom = '8px';
+      card.appendChild(detAv);
+      if (d._translate) { card.appendChild(translateStrip(d._translate, kind === 'D' ? L('demand_prefix') : '')); }
+      /* 发布者参考（AI 解析仅供参考，人判为主）：显示名 + 个人简介快照 */
+      var ref = d.author_profile || {};
+      if (d.author_tg_id && (ref.display || ref.bio)) {
+        if (ref.display) { card.appendChild(detailRow(L('label_author_ref'), ref.display)); }
+        if (ref.bio) { card.appendChild(detailRow(L('label_author_bio'), ref.bio)); }
+      }
+      if (kind === 'L') {
+        var h = document.createElement('h3'); text(h, d.title); card.appendChild(h);
+        card.appendChild(detailRow(L('label_category'), state.tradeNames[{ 0: 'sms', 1: 'account', 2: 'mixed', 3: 'other', 4: 'email' }[d.trade_type]] || '-'));
+        card.appendChild(detailRow(L('label_country'), d.country || 'GL'));
+        card.appendChild(detailRow(L('label_service_cat'), d.service || '-'));
+        if (d.price_min > 0 || d.price_max > 0) {
+          card.appendChild(detailRow(L('label_price'), (d.price_min || d.price_max) + ' ~ ' + (d.price_max || d.price_min) + ' ' + d.currency));
+        }
+        if (d.stock_status !== undefined) {
+          card.appendChild(detailRow(L('label_stock'), [L('stock_out'), L('stock_in'), L('stock_low'), L('stock_ask')][d.stock_status] || '-'));
+          card.appendChild(detailRow(L('label_second'), [L('second_no'), L('second_yes'), L('second_unknown')][d.support_second] || '-'));
+          card.appendChild(detailRow(L('label_number_type'), [L('num_type_unknown'), L('num_type_real'), L('num_type_voip'), L('num_type_mixed')][d.number_type] || '-'));
+        }
+        if (d.description) {
+          if (d._translate) {
+            var myBody = document.createElement('div'); myBody.id = 'my-translate-body'; myBody.className = 'meta-line';
+            var myLabel = document.createElement('b'); text(myLabel, L('label_desc') + L('sep_colon')); myBody.appendChild(myLabel);
+            myBody.appendChild(document.createTextNode(d.description));
+            card.appendChild(myBody);
+          } else {
+            card.appendChild(detailRow(L('label_desc'), d.description));
+          }
+        }
+        (d.tags || []).forEach(function (t) {
+          var chip = document.createElement('span');
+          chip.style.cssText = 'display:inline-block;margin:2px;padding:2px 8px;border-radius:10px;font-size:12px;border:1px solid var(--tg-theme-hint-color,#ccc)';
+          text(chip, t.canonical);
+          card.appendChild(chip);
+        });
+      } else {
+        var h2 = document.createElement('h3'); text(h2, L('demand_prefix') + (d.description || ''));
+        if (d._translate) { h2.id = 'my-translate-body'; }
+        card.appendChild(h2);
+        card.appendChild(detailRow(L('label_category'), state.tradeNames[{ 0: 'sms', 1: 'account', 2: 'mixed', 3: 'other', 4: 'email' }[d.trade_type]] || '-'));
+        card.appendChild(detailRow(L('label_country'), d.country || L('unlimited')));
+        card.appendChild(detailRow(L('label_service_cat'), d.service || L('unlimited')));
+        if (d.budget_max > 0) { card.appendChild(detailRow(L('label_budget'), '≤ ' + d.budget_max + ' ' + d.currency)); }
+        if (d.quantity > 0) { card.appendChild(detailRow(L('label_quantity'), d.quantity)); }
+        if (d.need_second === 1) { card.appendChild(detailRow(L('label_second'), L('second_required'))); }
+      }
+      card.appendChild(contactRow(L('label_contact'), d.contact));
+      card.appendChild(detailRow(L('label_published'), fmtTime(d.created_at)));
+      if (d.expire_at > 0) { card.appendChild(detailRow(L('label_expire'), fmtTime(d.expire_at))); }
+      detailReputation(d, card);
+      detailBlockButton(d, card);
+      body.appendChild(card);
+      /* 相关推荐：同类 + 跨向各一块，空则整块隐藏；点击走 SPA 内详情导航（返回键回原详情） */
+      var related = d.related || {};
+      [['supply', kind === 'L' ? 'related_supply' : 'related_listings'],
+       ['demand', kind === 'L' ? 'related_buyers' : 'related_demands']].forEach(function (sec) {
+        var rows = related[sec[0]] || [];
+        if (!rows.length) { return; }
+        var box = document.createElement('div'); box.className = 'card';
+        var head = document.createElement('div');
+        head.style.cssText = 'font-size:13px;font-weight:700;color:var(--tg-theme-hint-color,#888);margin-bottom:2px';
+        text(head, L(sec[1]));
+        box.appendChild(head);
+        rows.forEach(function (item) {
+          var link = document.createElement('a');
+          link.href = '#';
+          link.style.cssText = 'display:block;padding:6px 0;border-top:1px solid var(--tg-theme-hint-color,#ccc);color:inherit;text-decoration:none';
+          link.addEventListener('click', function (e) {
+            e.preventDefault();
+            openDetail(item.kind + item.id);
+          });
+          var line1 = document.createElement('div'); line1.style.fontWeight = '600';
+          text(line1, item.title);
+          var line2 = document.createElement('div'); line2.style.cssText = 'font-size:12px;color:var(--tg-theme-hint-color,#888)';
+          text(line2, item.meta);
+          link.appendChild(line1); link.appendChild(line2);
+          box.appendChild(link);
+        });
+        body.appendChild(box);
+      });
+    }).catch(function () {
+      clear(body); text(body, L('load_fail_retry'));
+    });
+  }
+  el('detail-back').addEventListener('click', closeDetail);
+  if (tg && tg.BackButton) {
+    try { tg.BackButton.onClick(closeDetail); } catch (e) {}
+  }
+
+  /* 未取到 initData 时给出诊断提示（含平台/版本/哈希内容，便于定位客户端问题）；
+     诊断尾巴存 data-diag，meta 语言字典就位后由 msg_no_initdata 重渲染全文 */
+  if (!tgInitData()) {
+    var warn = document.createElement('div');
+    warn.id = 'initdata-warn';
+    warn.className = 'card';
+    warn.style.borderColor = '#d08030';
+    var diag = ' [diag: sdk=' + (tg ? 'ok' : 'no') + ' platform=' + (tg && tg.platform ? tg.platform : 'none')
+      + ' hash=' + (window.location.hash ? window.location.hash.length + 'B:' + window.location.hash.substr(0, 60) : '0') + ']';
+    warn.setAttribute('data-diag', diag);
+    text(warn, L('msg_no_initdata') + diag);
+    el('page-feed').insertBefore(warn, el('page-feed').firstChild);
+    if (window.console) { console.log('initData empty. sdk=', !!tg, 'hash=', window.location.hash); }
+  }
+
+  /* 深链启动：startapp 参数（Telegram 内）或 ?item=（Web）直达详情页 */
+  var launchItem = startParam();
+  if (launchItem) { openDetail(launchItem); }
+
+  fetchFeedReset();
+  }
+})();
+</script>
+</body>
+</html>

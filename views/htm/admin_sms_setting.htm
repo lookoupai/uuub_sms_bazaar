@@ -1,0 +1,98 @@
+<?php use App\Core\Compile; ?>
+<?php include Compile::include(APP_PATH . 'app/views/admin/header.inc.htm'); ?>
+<div class="mx-auto w-full max-w-5xl space-y-6 px-4">
+    <section class="glass-panel rounded-2xl p-6">
+        <h1 class="mb-3 text-2xl font-bold"><?php echo $view->e('language.uub_sms_bazaar_title'); ?></h1>
+        <p class="mb-5 text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_setting_description'); ?></p>
+        <form class="ajax-form space-y-4" action="<?php echo $view->e('save_url'); ?>" method="post">
+            <input type="hidden" name="_csrf_token" value="<?php echo $view->e('csrf_token'); ?>">
+            <fieldset class="space-y-2">
+                <legend class="text-sm font-semibold"><?php echo $view->e('language.uub_sms_bazaar_trade_switch'); ?></legend>
+                <?php foreach ($view->raw('trade_switches') as $switchIndex => $switch) { ?>
+                <label class="flex items-center gap-2"><input type="checkbox" name="trade_switch_<?php echo $view->e('trade_switches.' . $switchIndex . '.type'); ?>" value="1"<?php echo $switch['checked'] ? ' checked' : ''; ?>><?php echo $view->e('trade_switches.' . $switchIndex . '.label'); ?></label>
+                <?php } ?>
+            </fieldset>
+            <label class="flex items-center gap-2"><input type="checkbox" name="require_audit" value="1"<?php echo $view->raw('require_audit') ? ' checked' : ''; ?>><?php echo $view->e('language.uub_sms_bazaar_require_audit'); ?></label>
+            <p class="text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_require_audit_tip'); ?></p>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_expire_hours'); ?>
+                <input class="mt-1 w-full rounded-lg border bg-transparent p-2" type="number" name="expire_hours" min="1" max="720" value="<?php echo $view->e('expire_hours'); ?>">
+            </label>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_post_permission'); ?>
+                <select class="mt-1 w-full rounded-lg border border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-slate-800 dark:text-white" name="post_permission">
+                    <?php foreach ($view->raw('post_permissions') as $permIndex => $perm) { ?>
+                    <option class="bg-white text-gray-900 dark:bg-slate-800 dark:text-white" value="<?php echo $view->e('post_permissions.' . $permIndex . '.value'); ?>"<?php echo $perm['selected'] ? ' selected' : ''; ?>><?php echo $view->e('post_permissions.' . $permIndex . '.text'); ?></option>
+                    <?php } ?>
+                </select>
+            </label>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_match_top'); ?>
+                <input class="mt-1 w-full rounded-lg border bg-transparent p-2" type="number" name="match_top" min="1" max="10" value="<?php echo $view->e('match_top'); ?>">
+            </label>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_refresh_cooldown'); ?>
+                <input class="mt-1 w-full rounded-lg border bg-transparent p-2" type="number" name="refresh_cooldown_hours" min="1" max="72" value="<?php echo $view->e('refresh_cooldown'); ?>">
+            </label>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_rematch_notify'); ?>
+                <input class="mt-1 w-full rounded-lg border bg-transparent p-2" type="number" name="rematch_notify_hours" min="1" max="168" value="<?php echo $view->e('rematch_notify'); ?>">
+            </label>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_notify_hourly_cap'); ?>
+                <input class="mt-1 w-full rounded-lg border bg-transparent p-2" type="number" name="notify_hourly_cap" min="1" max="100" value="<?php echo $view->e('notify_hourly_cap'); ?>">
+            </label>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_publish_hourly'); ?>
+                <input class="mt-1 w-full rounded-lg border bg-transparent p-2" type="number" name="publish_hourly_limit" min="0" max="100" value="<?php echo $view->e('publish_hourly_limit'); ?>">
+            </label>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_banned_categories'); ?>
+                <textarea class="mt-1 w-full rounded-lg border bg-transparent p-2 font-mono text-sm" name="banned_text" rows="4"><?php echo $view->e('banned_text'); ?></textarea>
+            </label>
+            <p class="text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_banned_categories_tip'); ?></p>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_gray_categories'); ?>
+                <textarea class="mt-1 w-full rounded-lg border bg-transparent p-2 font-mono text-sm" name="gray_text" rows="3"><?php echo $view->e('gray_text'); ?></textarea>
+            </label>
+            <p class="text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_gray_categories_tip'); ?></p>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_bot_token'); ?>
+                <input class="mt-1 w-full rounded-lg border bg-transparent p-2 font-mono" type="password" name="bot_token" value="" autocomplete="off">
+            </label>
+            <p class="text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_bot_token_tip'); ?><?php if ($view->raw('bot_token_set')) { ?> · <?php echo $view->e('language.uub_sms_bazaar_bot_token_set'); ?><?php } ?></p>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_allowed_chats'); ?>
+                <textarea class="mt-1 w-full rounded-lg border bg-transparent p-2 font-mono text-sm" name="allowed_chats_text" rows="2"><?php echo $view->e('allowed_chats_text'); ?></textarea>
+            </label>
+            <p class="text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_allowed_chats_tip'); ?></p>
+            <label class="flex items-center gap-2"><input type="checkbox" name="channel_sync_enabled" value="1"<?php echo $view->raw('channel_sync_enabled') ? ' checked' : ''; ?>><?php echo $view->e('language.uub_sms_bazaar_channel_sync'); ?></label>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_channel_chat_ids'); ?>
+                <textarea class="mt-1 w-full rounded-lg border bg-transparent p-2 font-mono text-sm" name="channel_chat_ids_text" rows="2"><?php echo $view->e('channel_chat_ids_text'); ?></textarea>
+            </label>
+            <p class="text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_channel_sync_tip'); ?></p>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_miniapp_slug'); ?>
+                <input class="mt-1 w-full rounded-lg border bg-transparent p-2 font-mono" name="miniapp_slug" value="<?php echo $view->e('miniapp_slug'); ?>">
+            </label>
+            <p class="text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_miniapp_slug_tip'); ?><?php if ((string)$view->raw('bot_username') !== '') { ?> · @<?php echo $view->e('bot_username'); ?><?php } ?></p>
+            <label class="flex items-center gap-2"><input type="checkbox" name="pipeline_enabled" value="1"<?php echo $view->raw('pipeline_enabled') ? ' checked' : ''; ?>><?php echo $view->e('language.uub_sms_bazaar_pipeline_enabled'); ?></label>
+            <p class="text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_pipeline_tip'); ?></p>
+            <label class="flex items-center gap-2"><input type="checkbox" name="auto_alias_enabled" value="1"<?php echo $view->raw('auto_alias_enabled') ? ' checked' : ''; ?>><?php echo $view->e('language.uub_sms_bazaar_auto_alias'); ?></label>
+            <p class="text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_auto_alias_tip'); ?></p>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_ai_min_probability'); ?>
+                <select class="mt-1 w-full rounded-lg border border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-slate-800 dark:text-white" name="ai_min_probability">
+                    <?php foreach ($view->raw('ai_tiers') as $tierIndex => $tier) { ?>
+                    <option class="bg-white text-gray-900 dark:bg-slate-800 dark:text-white" value="<?php echo $view->e('ai_tiers.' . $tierIndex . '.value'); ?>"<?php echo $tier['selected'] ? ' selected' : ''; ?>><?php echo $view->e('ai_tiers.' . $tierIndex . '.text'); ?></option>
+                    <?php } ?>
+                </select>
+            </label>
+            <p class="text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_ai_min_probability_tip'); ?></p>
+            <label class="flex items-center gap-2"><input type="checkbox" name="ai_match_seed" value="1"<?php echo $view->raw('ai_match_seed') ? ' checked' : ''; ?>><?php echo $view->e('language.uub_sms_bazaar_ai_match_seed'); ?></label>
+            <p class="text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_ai_match_seed_tip'); ?></p>
+            <div class="flex gap-3">
+                <button class="rounded-lg bg-blue-600 px-5 py-3 text-white" type="submit"><?php echo $view->e('language.submit'); ?></button>
+                <a class="px-4 py-3 text-blue-600" href="<?php echo $view->e('alias_url'); ?>"><?php echo $view->e('language.uub_sms_bazaar_alias_title'); ?></a>
+            </div>
+        </form>
+    </section>
+
+    <section class="glass-panel rounded-2xl p-6">
+        <h2 class="mb-4 text-xl font-bold">Telegram Bot / Webhook</h2>
+        <form class="ajax-form space-y-3" action="<?php echo $view->e('webhook_setup_url'); ?>" method="post">
+            <input type="hidden" name="_csrf_token" value="<?php echo $view->e('csrf_token'); ?>">
+            <p class="text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_webhook_tip'); ?><?php if ($view->raw('webhook_secret_set')) { ?> · <?php echo $view->e('language.uub_sms_bazaar_webhook_secret_set'); ?><?php } ?></p>
+            <p class="mt-1 break-all font-mono text-xs text-gray-500"><?php echo $view->e('webhook_url'); ?></p>
+            <button class="rounded-lg bg-blue-600 px-4 py-2 text-white" type="submit"><?php echo $view->e('language.uub_sms_bazaar_webhook_setup'); ?></button>
+        </form>
+    </section>
+</div>
+<?php include Compile::include(APP_PATH . 'app/views/admin/footer.inc.htm'); ?>

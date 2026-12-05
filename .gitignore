@@ -1,0 +1,4 @@
+# 运行时配置（含 bot token / webhook secret，禁止入库）
+config/sms.php
+config/sms.php.backup.php
+config/sms.php.pending-*

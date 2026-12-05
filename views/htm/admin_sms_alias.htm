@@ -1,0 +1,93 @@
+<?php use App\Core\Compile; ?>
+<?php include Compile::include(APP_PATH . 'app/views/admin/header.inc.htm'); ?>
+<div class="mx-auto w-full max-w-5xl space-y-6 px-4">
+    <section class="glass-panel rounded-2xl p-6">
+        <h1 class="mb-3 text-2xl font-bold"><?php echo $view->e('language.uub_sms_bazaar_alias_title'); ?></h1>
+        <p class="mb-4 text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_alias_description'); ?></p>
+        <div class="mb-4 flex flex-wrap gap-3">
+            <?php foreach ($view->raw('type_tabs') as $tabIndex => $tab) { ?>
+            <a class="rounded-lg border px-3 py-2<?php echo $tab['selected'] ? ' bg-blue-600 text-white' : ''; ?>" href="<?php echo $view->e('type_tabs.' . $tabIndex . '.url'); ?>"><?php echo $view->e('type_tabs.' . $tabIndex . '.text'); ?></a>
+            <?php } ?>
+        </div>
+        <?php if (!$view->raw('aliases')) { ?><p><?php echo $view->e('language.no_data_available'); ?></p><?php } ?>
+        <?php if ($view->raw('aliases')) { ?>
+        <table class="w-full text-left text-sm">
+            <thead>
+            <tr class="border-b">
+                <th class="py-2">#</th>
+                <th class="py-2"><?php echo $view->e('language.uub_sms_bazaar_alias_canonical'); ?></th>
+                <th class="py-2"><?php echo $view->e('language.uub_sms_bazaar_alias_parent'); ?></th>
+                <th class="py-2"><?php echo $view->e('language.uub_sms_bazaar_alias_alias'); ?></th>
+                <th class="py-2"><?php echo $view->e('language.uub_sms_bazaar_alias_locale'); ?></th>
+                <th class="py-2"><?php echo $view->e('language.uub_sms_bazaar_alias_weight'); ?></th>
+                <th class="py-2"><?php echo $view->e('language.uub_sms_bazaar_alias_status'); ?></th>
+                <th class="py-2"></th>
+            </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($view->raw('aliases') as $aliasIndex => $alias) { ?>
+            <tr class="border-b">
+                <td class="py-2"><?php echo $view->e('aliases.' . $aliasIndex . '.id'); ?></td>
+                <td class="py-2 font-mono"><?php echo $view->e('aliases.' . $aliasIndex . '.canonical'); ?></td>
+                <td class="py-2 font-mono"><?php echo $view->e('aliases.' . $aliasIndex . '.parent'); ?></td>
+                <td class="py-2"><?php echo $view->e('aliases.' . $aliasIndex . '.alias'); ?></td>
+                <td class="py-2"><?php echo $view->e('aliases.' . $aliasIndex . '.locale'); ?></td>
+                <td class="py-2"><?php echo $view->e('aliases.' . $aliasIndex . '.weight'); ?></td>
+                <td class="py-2"><?php echo $view->raw('aliases.' . $aliasIndex . '.status') === 0 ? $view->e('language.uub_sms_bazaar_alias_normal') : $view->e('language.uub_sms_bazaar_alias_disabled'); ?></td>
+                <td class="py-2">
+                    <a class="text-blue-600" href="<?php echo $view->e('aliases.' . $aliasIndex . '.editUrl'); ?>"><?php echo $view->e('language.update'); ?></a>
+                    <form class="ajax-form inline" action="<?php echo $view->e('delete_url'); ?>" method="post">
+                        <input type="hidden" name="_csrf_token" value="<?php echo $view->e('csrf_token'); ?>">
+                        <input type="hidden" name="id" value="<?php echo $view->e('aliases.' . $aliasIndex . '.id'); ?>">
+                        <button class="ml-2 text-red-600" type="submit" onclick="return confirm('<?php echo $view->e('language.uub_sms_bazaar_alias_delete_confirm'); ?>');"><?php echo $view->e('language.uub_sms_bazaar_alias_delete'); ?></button>
+                    </form>
+                </td>
+            </tr>
+            <?php } ?>
+            </tbody>
+        </table>
+        <?php } ?>
+        <?php if ($view->raw('next_url') !== '') { ?>
+        <a class="mt-4 inline-block text-blue-600" href="<?php echo $view->e('next_url'); ?>"><?php echo $view->e('language.next_page'); ?></a>
+        <?php } ?>
+    </section>
+
+    <section class="glass-panel rounded-2xl p-6">
+        <h2 class="mb-4 text-xl font-bold"><?php echo $view->raw('edit_id') > 0 ? $view->e('language.uub_sms_bazaar_alias_editing') . ' #' . $view->raw('edit_id') : $view->e('language.uub_sms_bazaar_alias_new'); ?></h2>
+        <form class="ajax-form space-y-4" action="<?php echo $view->e('save_url'); ?>" method="post">
+            <input type="hidden" name="_csrf_token" value="<?php echo $view->e('csrf_token'); ?>">
+            <input type="hidden" name="id" value="<?php echo $view->e('edit_id'); ?>">
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_alias_type'); ?>
+                <select class="mt-1 w-full rounded-lg border border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-slate-800 dark:text-white" name="entity_type">
+                    <?php foreach ($view->raw('type_options') as $optionIndex => $option) { ?>
+                    <option class="bg-white text-gray-900 dark:bg-slate-800 dark:text-white" value="<?php echo $view->e('type_options.' . $optionIndex . '.value'); ?>"<?php echo $option['selected'] ? ' selected' : ''; ?>><?php echo $view->e('type_options.' . $optionIndex . '.text'); ?></option>
+                    <?php } ?>
+                </select>
+            </label>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_alias_canonical'); ?>
+                <input class="mt-1 w-full rounded-lg border bg-transparent p-2 font-mono" type="text" name="canonical" value="<?php echo $view->e('form.canonical'); ?>">
+            </label>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_alias_parent'); ?>
+                <input class="mt-1 w-full rounded-lg border bg-transparent p-2 font-mono" type="text" name="parent" value="<?php echo $view->e('form.parent'); ?>">
+            </label>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_alias_alias'); ?>
+                <input class="mt-1 w-full rounded-lg border bg-transparent p-2" type="text" name="alias" value="<?php echo $view->e('form.alias'); ?>">
+            </label>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_alias_locale'); ?>
+                <input class="mt-1 w-full rounded-lg border bg-transparent p-2 font-mono" type="text" name="locale" value="<?php echo $view->e('form.locale'); ?>">
+            </label>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_alias_weight'); ?>
+                <input class="mt-1 w-full rounded-lg border bg-transparent p-2" type="number" name="weight" min="0" max="255" value="<?php echo $view->e('form.weight'); ?>">
+            </label>
+            <label class="block text-sm font-medium"><?php echo $view->e('language.uub_sms_bazaar_alias_status'); ?>
+                <select class="mt-1 w-full rounded-lg border border-gray-200 bg-white p-2 text-gray-900 dark:border-gray-700 dark:bg-slate-800 dark:text-white" name="status">
+                    <option class="bg-white text-gray-900 dark:bg-slate-800 dark:text-white" value="0"<?php echo (int)$view->raw('form.status') === 0 ? ' selected' : ''; ?>><?php echo $view->e('language.uub_sms_bazaar_alias_normal'); ?></option>
+                    <option class="bg-white text-gray-900 dark:bg-slate-800 dark:text-white" value="1"<?php echo (int)$view->raw('form.status') === 1 ? ' selected' : ''; ?>><?php echo $view->e('language.uub_sms_bazaar_alias_disabled'); ?></option>
+                </select>
+            </label>
+            <p class="text-sm text-gray-500"><?php echo $view->e('language.uub_sms_bazaar_alias_tip'); ?></p>
+            <button class="rounded-lg bg-blue-600 px-5 py-3 text-white" type="submit"><?php echo $view->e('language.submit'); ?></button>
+        </form>
+    </section>
+</div>
+<?php include Compile::include(APP_PATH . 'app/views/admin/footer.inc.htm'); ?>
